@@ -10,6 +10,7 @@ import numpy as np
 
 from . import config as C
 from .particles import dust_layer, heat_colour, mote_layer, smooth, spark_layer
+from .text import composite_text
 
 WHITE_HOT = np.array(C.WHITE_HOT, np.float32)
 GOLD = np.array(C.GOLD, np.float32)
@@ -191,9 +192,5 @@ def to_8bit(img, frame_index):
 def render_frame(t, w, h, show_text=True):
     frame = to_8bit(scene_linear(t, w, h), int(round(t * C.FPS)))
     if show_text:
-        try:
-            from .text import composite_text
-        except ImportError:
-            return frame
         frame = composite_text(frame, t)
     return frame
