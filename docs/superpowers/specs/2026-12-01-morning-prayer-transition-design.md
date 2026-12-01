@@ -46,3 +46,17 @@ assembly starts with it. The transition must hand the film over to the prayer an
 ## Left to the builder
 Exact colours, easing curves, particle counts, font, sound synthesis details — tuned by eye
 against the brief: pure black, smooth (dithered) gradients, filmic highlight roll-off.
+
+## Revision 1 — orbital sunrise (user request, 2026-12-01)
+The flat horizon becomes the **curved edge of a planet seen from orbit**, so the light moves
+the way it does in space:
+- Planet limb arcs across the lower part of the frame (top of the curve at ~76 % height,
+  dropping to ~92 % at the frame edges); the planet body is night-side dark.
+- A thin glowing atmosphere hugs the limb: gold/white near the sun, cooling to a faint blue
+  far from it. As the sun rises, its light **slides outward along the curve**.
+- The sun rises from behind the limb and **crests at ~7.8 s** with a starburst flare
+  (spikes kept flat so they never cross the text).
+- Faint stars in the black sky, hidden behind the planet, twinkling and drifting.
+- The camera **never stops**: a slow push-in plus a gentle roll around the sun (~2° over
+  the hold), so the limb visibly rotates.
+- Burst, title card and timing are unchanged; the burst light now condenses onto the sun.

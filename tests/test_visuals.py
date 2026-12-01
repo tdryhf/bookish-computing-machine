@@ -27,10 +27,9 @@ def test_burst_fills_screen():
     assert (luma(f) > 128).mean() > 0.75
 
 
-def test_card_black_sky_gold_horizon():
+def test_card_gold_glow_on_limb():
     f = visuals.render_frame(10.0, W, H, show_text=False)
-    assert f[: int(0.12 * H)].max() <= 2
-    patch = f[int(0.72 * H): int(0.82 * H), W // 3: 2 * W // 3].astype(np.float32)
+    patch = f[int(0.66 * H): int(0.755 * H), W // 3: 2 * W // 3].astype(np.float32)
     assert patch.mean() > 120
     r, g, b = patch[..., 0].mean(), patch[..., 1].mean(), patch[..., 2].mean()
     assert r > g > b

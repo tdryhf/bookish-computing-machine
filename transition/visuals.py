@@ -10,14 +10,13 @@ import numpy as np
 
 from . import config as C
 from .particles import dust_layer, heat_colour, mote_layer, smooth, spark_layer
+from .orbit import LIMB_TOP, orbit_layer
 from .text import composite_text
 
 WHITE_HOT = np.array(C.WHITE_HOT, np.float32)
 GOLD = np.array(C.GOLD, np.float32)
 AMBER = np.array(C.AMBER, np.float32)
-EMBER = np.array((0.55, 0.12, 0.03), np.float32)
 
-HORIZON_Y = 0.30           # 0.80 of frame height, in centre-relative units
 RING_FRINGE = (1.0, 0.985, 0.97)
 
 
@@ -114,41 +113,17 @@ def _burst(t, X, Y, R, TH, h, img):
         rays = ((ang + 1) / 2) ** 6
         img += (1.5 * env * rays * np.exp(-R / 0.5) * smooth(R / 0.02))[..., None] * GOLD
 
-    # the fill: light floods the frame, then settles into the horizon
+    # the fill: light floods the frame, then condenses onto the rising sun
     rho, amp = _fill_params(min(s, C.T_FILL - C.T_BURST))
     k = float(smooth((t - C.T_FILL) / (C.T_SETTLE - C.T_FILL)))
     if k < 1:
-        cy = k * HORIZON_Y * 0.9
+        cy = k * LIMB_TOP
         sx = rho * (1 - k) + 0.8 * k
         sy = rho * (1 - k) + 0.10 * k
         q = np.sqrt((X / sx) ** 2 + ((Y - cy) / sy) ** 2)
         img += ((amp * (1 - k)) * np.exp(-q * q))[..., None] * heat_colour(np.clip(q * 1.7, 0, 1))
     if k > 0:
-        _card(t, X, Y, h, img, k)
-
-
-# --- the morning card: black sky, gold sunrise ---------------------------------------
-
-def _card(t, X, Y, h, img, weight=1.0):
-    d = HORIZON_Y - Y
-    above = d >= 0
-    glow_v = np.where(above, np.exp(-np.maximum(d, 0) / 0.075), np.exp(np.minimum(d, 0) / 0.012))
-    glow = weight * 1.1 * glow_v * np.exp(-(X / 0.75) ** 2)
-    q = np.clip(d / 0.25, 0, 1)
-    sky = heat_colour(np.clip(q * 1.2 + 0.15, 0, 1))
-    deep = smooth((q - 0.6) / 0.4)[..., None]
-    img += glow[..., None] * (sky * (1 - deep) + EMBER * deep)
-
-    line_w = max(0.0022, _px(h, 1.2))
-    line = weight * 2.5 * np.exp(-((Y - HORIZON_Y) / line_w) ** 2) * np.exp(-(X / 0.55) ** 2)
-    img += line[..., None] * WHITE_HOT
-
-    rise = 0.04 * float(smooth((t - C.T_SETTLE) / 6.0))
-    rs = np.hypot(X, Y - (HORIZON_Y + 0.06 - rise))
-    mask = smooth(d / max(0.002, _px(h, 1.0)))
-    disc = smooth((0.065 - rs) / 0.004) * mask
-    img += (weight * 4.0 * disc)[..., None] * WHITE_HOT
-    img += (weight * 1.0 * np.exp(-(rs / 0.14) ** 2) * mask)[..., None] * GOLD
+        orbit_layer(t, X, Y, h, img, k)
 
 
 # --- assembly + tonemap ---------------------------------------------------------------
