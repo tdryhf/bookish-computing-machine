@@ -16,8 +16,13 @@ from . import config as C
 from .audio import synth_audio, write_wav
 from .visuals import render_frame
 
-X264 = ["-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p",
-        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
+def _x264(crf):
+    return ["-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-pix_fmt", "yuv420p",
+            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
+
+
+MASTER_CRF = 14    # transition clip: near-lossless, for putting on the final render
+PREVIEW_CRF = 18   # joined preview: visually clean, much smaller file
 AAC = ["-c:a", "aac", "-b:a", "256k"]
 
 
@@ -41,7 +46,7 @@ def render_transition(out_mp4, w, h, fps=C.FPS, duration=C.DURATION):
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
            "-i", str(wav),
            "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-           *X264, *AAC, "-t", f"{duration}", "-movflags", "+faststart", str(out_mp4)]
+           *_x264(MASTER_CRF), *AAC, "-t", f"{duration}", "-movflags", "+faststart", str(out_mp4)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     jobs = [(i / fps, w, h) for i in range(n)]
     with mp.get_context("spawn").Pool(os.cpu_count() or 1) as pool:
@@ -64,7 +69,7 @@ def write_stills(out_dir, w, h):
     return slide, bg
 
 
-def join_preview(source, transition, out_mp4, w, h):
+def join_preview(source, transition, out_mp4, w, h, crf=PREVIEW_CRF):
     """Fade the source's picture and sound out over its last SOURCE_FADE seconds, then
     append the transition. Normalizes size, fps and audio format; adds silence if the
     source has no audio track."""
@@ -92,7 +97,7 @@ def join_preview(source, transition, out_mp4, w, h):
     out_mp4 = Path(out_mp4)
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", graph,
-                    "-map", "[v]", "-map", "[a]", *X264, *AAC, "-movflags", "+faststart",
+                    "-map", "[v]", "-map", "[a]", *_x264(crf), *AAC, "-movflags", "+faststart",
                     str(out_mp4)], check=True)
     return out_mp4
 

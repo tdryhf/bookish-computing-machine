@@ -78,7 +78,7 @@ def _core(t, X, Y, R, h, img):
 
 def _fill_params(s):
     rho = 0.03 + 1.7 * _ease_out_cubic(s / 1.1)
-    amp = 3.2 * smooth(s / 0.45)
+    amp = 1.7 * smooth(s / 0.45) * (1 - 0.3 * smooth((s - 0.8) / 0.6))
     return rho, amp
 
 
@@ -108,8 +108,8 @@ def _burst(t, X, Y, R, TH, h, img):
             img[..., c] += inten * col[c] * np.exp(-((R - rr * f) / width) ** 2)
 
     # god rays
-    if s < 2.0:
-        env = smooth(s / 0.08) * (1 - smooth((s - 0.5) / 1.4))
+    if s < 2.8:
+        env = smooth(s / 0.08) * (1 - smooth((s - 0.6) / 2.2))
         ang = sum(np.sin(k * TH + p + 0.15 * s) for k, p in rays_c) / len(rays_c)
         rays = ((ang + 1) / 2) ** 6
         img += (1.5 * env * rays * np.exp(-R / 0.5) * smooth(R / 0.02))[..., None] * GOLD
@@ -122,7 +122,7 @@ def _burst(t, X, Y, R, TH, h, img):
         sx = rho * (1 - k) + 0.8 * k
         sy = rho * (1 - k) + 0.10 * k
         q = np.sqrt((X / sx) ** 2 + ((Y - cy) / sy) ** 2)
-        img += ((amp * (1 - k)) * np.exp(-q * q))[..., None] * heat_colour(q)
+        img += ((amp * (1 - k)) * np.exp(-q * q))[..., None] * heat_colour(np.clip(q * 1.7, 0, 1))
     if k > 0:
         _card(t, X, Y, h, img, k)
 
@@ -132,8 +132,8 @@ def _burst(t, X, Y, R, TH, h, img):
 def _card(t, X, Y, h, img, weight=1.0):
     d = HORIZON_Y - Y
     above = d >= 0
-    glow_v = np.where(above, np.exp(-np.maximum(d, 0) / 0.085), np.exp(np.minimum(d, 0) / 0.02))
-    glow = weight * 1.6 * glow_v * np.exp(-(X / 0.85) ** 2)
+    glow_v = np.where(above, np.exp(-np.maximum(d, 0) / 0.075), np.exp(np.minimum(d, 0) / 0.012))
+    glow = weight * 1.1 * glow_v * np.exp(-(X / 0.75) ** 2)
     q = np.clip(d / 0.25, 0, 1)
     sky = heat_colour(np.clip(q * 1.2 + 0.15, 0, 1))
     deep = smooth((q - 0.6) / 0.4)[..., None]
@@ -143,12 +143,12 @@ def _card(t, X, Y, h, img, weight=1.0):
     line = weight * 2.5 * np.exp(-((Y - HORIZON_Y) / line_w) ** 2) * np.exp(-(X / 0.55) ** 2)
     img += line[..., None] * WHITE_HOT
 
-    rise = 0.025 * float(smooth((t - C.T_SETTLE) / 6.0))
-    rs = np.hypot(X, Y - (HORIZON_Y + 0.045 - rise))
+    rise = 0.04 * float(smooth((t - C.T_SETTLE) / 6.0))
+    rs = np.hypot(X, Y - (HORIZON_Y + 0.06 - rise))
     mask = smooth(d / max(0.002, _px(h, 1.0)))
-    disc = smooth((0.05 - rs) / 0.004) * mask
+    disc = smooth((0.065 - rs) / 0.004) * mask
     img += (weight * 4.0 * disc)[..., None] * WHITE_HOT
-    img += (weight * 0.8 * np.exp(-(rs / 0.10) ** 2) * mask)[..., None] * GOLD
+    img += (weight * 1.0 * np.exp(-(rs / 0.14) ** 2) * mask)[..., None] * GOLD
 
 
 # --- assembly + tonemap ---------------------------------------------------------------
@@ -183,7 +183,7 @@ def to_8bit(img, frame_index):
     v = srgb * 255
     rng = np.random.default_rng(C.SEED * 100003 + frame_index)
     h, w = v.shape[:2]
-    grain = 1 + 0.025 * rng.standard_normal((h, w, 1), dtype=np.float32)
+    grain = 1 + 0.02 * (1 - 0.75 * a.max(axis=2, keepdims=True)) * rng.standard_normal((h, w, 1), dtype=np.float32)
     dither = (rng.random((h, w, 3), dtype=np.float32) - rng.random((h, w, 3), dtype=np.float32))
     v = v * grain + dither * np.clip(v, 0, 1)
     return np.clip(np.rint(v), 0, 255).astype(np.uint8)
